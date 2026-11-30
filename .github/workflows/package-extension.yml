@@ -25,7 +25,7 @@ jobs:
           node <<'NODE'
           const fs = require('node:fs');
           const m = JSON.parse(fs.readFileSync('manifest.json', 'utf8'));
-          if (m.manifest_version !== 3 || m.version !== '5.1.1') throw new Error('Unexpected manifest/version');
+          if (m.manifest_version !== 3 || m.version !== '5.1.2') throw new Error('Unexpected manifest/version');
           if (!m.host_permissions.includes('https://api.adsplusprof.me/*')) throw new Error('Production API permission missing');
           for (const f of ['background.js','content.js','popup.html','popup.js','options.html','options.js','adsplus-logo.svg']) {
             if (!fs.existsSync(f)) throw new Error('Missing package file: ' + f);
