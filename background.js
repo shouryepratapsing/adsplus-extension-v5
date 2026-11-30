@@ -279,14 +279,11 @@ async function recordImpression(payload) {
 chrome.runtime.onInstalled.addListener(() => {
   storageGet([LOCAL_CONFIG_KEY]).then((stored) => {
     const current = stored[LOCAL_CONFIG_KEY] || {};
-    return storageSet({
-      [LOCAL_CONFIG_KEY]: Object.assign({
-        enabled: true,
-        link: true,
-        video: false,
-        sticky: false
-      }, current)
-    });
+    const clean = Object.assign({ enabled: true }, current);
+    delete clean.link;
+    delete clean.video;
+    delete clean.sticky;
+    return storageSet({ [LOCAL_CONFIG_KEY]: clean });
   }).catch((error) => {
     console.error('[Ads+] settings initialization failed:', error.message);
   });

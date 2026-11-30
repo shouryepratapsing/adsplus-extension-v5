@@ -1,4 +1,4 @@
-name: Package Ads+ Extension V5.1.1
+name: Package Ads+ Extension V5.1.2
 on:
   push:
     branches: [main]
@@ -36,16 +36,16 @@ jobs:
           rm -rf package
           mkdir package
           cp manifest.json background.js content.js popup.html popup.js options.html options.js adsplus-logo.svg package/
-          (cd package && zip -qr ../AdsPlus-Extension-V5.1.1.zip .)
-          cp AdsPlus-Extension-V5.1.1.zip AdsPlus-Extension-V5.1.1.xpi
-          unzip -t AdsPlus-Extension-V5.1.1.zip
-          unzip -t AdsPlus-Extension-V5.1.1.xpi
+          (cd package && zip -qr ../AdsPlus-Extension-V5.1.2.zip .)
+          cp AdsPlus-Extension-V5.1.2.zip AdsPlus-Extension-V5.1.2.xpi
+          unzip -t AdsPlus-Extension-V5.1.2.zip
+          unzip -t AdsPlus-Extension-V5.1.2.xpi
       - name: Upload browser-store bundles
         uses: actions/upload-artifact@v4
         with:
-          name: AdsPlus-Extension-V5.1.1
+          name: AdsPlus-Extension-V5.1.2
           path: |
-            AdsPlus-Extension-V5.1.1.zip
-            AdsPlus-Extension-V5.1.1.xpi
+            AdsPlus-Extension-V5.1.2.zip
+            AdsPlus-Extension-V5.1.2.xpi
           if-no-files-found: error
           retention-days: 90

@@ -1,40 +1,22 @@
-# Ads+ Extension V5
+# Ads+ Extension V5.1.2
 
-Manifest V3 browser extension for ChatGPT, Claude, and Gemini.
+Manifest V3 browser extension for ChatGPT, Claude, and Gemini. The only ad format is a clearly labeled sponsored link.
 
-## Default ad
-- Sponsor: Ads+
-- Headline: Discover Ads+
-- Link: https://adsplusprof.me/
-- Transparent in-extension logo: `adsplus-logo.svg`
+## Install from source
+1. Extract the Chrome ZIP bundle.
+2. Open the browser's extensions page and enable Developer Mode if available.
+3. Select **Load unpacked** and choose the extracted folder.
+4. Open ChatGPT, Claude, or Gemini.
 
-The default campaign is only the Ads+ ad. Settings are stored under `adsplus_cfg` and can be changed from the extension's full settings page.
+## Production API
+The extension uses `https://api.adsplusprof.me` and reads `GET /v1/config` before serving. The server controls platform and mobile eligibility; missing/disabled flags fail closed.
 
-## Load unpacked
-1. Extract `extension v5.zip` into a folder.
-2. Open your browser's extensions page and enable Developer Mode if available.
-3. Select **Load unpacked** and choose the extracted `extension v5` folder.
-4. Open ChatGPT, Claude, or Gemini and submit a prompt to test the sponsored card.
+- Registers a persistent extension device with `POST /v1/devices/register`.
+- Requests an eligible sponsored link from `POST /v1/ads/serve`.
+- Opens the server-tracked `/go/{serve_id}` destination.
+- Records an impression only after the sponsored link remains visible for five seconds using `POST /v1/ad-impressions`.
+- Shows no fallback/demo ad when the server is unavailable or there is no eligible campaign.
 
-This extension uses page-specific DOM selectors. Because these websites update their interfaces regularly, selectors and exact card placement may need maintenance if a host site changes its markup.
+Ads+ does not read, change, or inspect user prompts or AI responses. Video ads, bottom/sticky ads, and referral/coupon features are not part of this release.
 
-
-## Live campaign API (production)
-
-The extension requests runtime configuration and campaigns from the Ads+ production API:
-`https://api.adsplusprof.me`
-
-Ads+ production campaign flags are currently disabled until a real advertiser and end-to-end verification are complete.
-
-- Reads platform and mobile feature flags from `GET /v1/config`.
-- Registers one persistent extension device with `POST /v1/devices/register`.
-- Requests sponsored campaigns from `POST /v1/ads/serve`.
-- Opens the server-tracked `/go/{serve_id}` click URL.
-- Records an impression only after the sponsored placement has remained visible for at least five seconds using `POST /v1/ad-impressions`.
-- If the API is unavailable or no campaign is eligible, the extension shows no ad; it does not insert a local demo ad.
-
-This repository build points to **staging only**. Do not treat it as a production release or submit it to a store before browser end-to-end testing.
-
-## Download source
-
-[Download the current main-branch source ZIP](https://github.com/shouryepratapsing/adsplus-extension-v5/archive/refs/heads/main.zip)
+Production flags remain disabled until a real advertiser campaign and end-to-end verification are complete. A generated Firefox XPI bundle is unsigned and must be submitted to AMO for signing/review before distribution.

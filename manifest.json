@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Ads+ Extension V5",
-  "version": "5.1.1",
+  "version": "5.1.2",
   "description": "Ads+ sponsored campaigns for ChatGPT, Claude, and Gemini.",
   "permissions": [
     "storage"
