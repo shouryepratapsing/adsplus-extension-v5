@@ -27,8 +27,8 @@ jobs:
           if (!manifest.background || manifest.background.service_worker !== 'background.js') {
             throw new Error('Missing MV3 background service worker');
           }
-          if (!manifest.host_permissions.includes('https://adsplus-api-staging.onrender.com/*')) {
-            throw new Error('Staging API host permission missing');
+          if (!manifest.host_permissions.includes('https://api.adsplusprof.me/*')) {
+            throw new Error('Production API host permission missing');
           }
           for (const file of ['background.js', 'content.js', 'popup.js', 'options.js', 'adsplus-logo.svg']) {
             if (!fs.existsSync(file)) throw new Error('Missing extension file: ' + file);

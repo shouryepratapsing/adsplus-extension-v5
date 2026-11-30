@@ -1,6 +1,6 @@
 'use strict';
 
-const API_BASE = 'https://adsplus-api-staging.onrender.com';
+const API_BASE = 'https://api.adsplusprof.me';
 const RUNTIME_CONFIG_KEY = 'adsplus_runtime_config_v1';
 const DEVICE_KEY = 'adsplus_device_v1';
 const LOCAL_CONFIG_KEY = 'adsplus_cfg';
