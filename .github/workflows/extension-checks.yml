@@ -18,7 +18,7 @@ jobs:
           node --check content.js
           node --check popup.js
           node --check options.js
-      - name: Validate MV3 manifest and staging API permission
+      - name: Validate MV3 manifest and production API permission
         run: |
           node <<'NODE'
           const fs = require('node:fs');
