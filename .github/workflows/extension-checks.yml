@@ -37,5 +37,15 @@ jobs:
           if (content.includes('ADSPLUS_DEFAULT_ADS') || content.includes('pickAd()')) {
             throw new Error('Local demo ad fallback must not be present');
           }
-          console.log('Manifest, API permission and source files validated');
+          if (/cfg\\.(video|sticky|link)|<video|Bottom card mode|Video mode/.test(content)) {
+            throw new Error('Only the single sponsored-link format is supported');
+          }
+          const bg = fs.readFileSync('background.js', 'utf8');
+          if (!bg.includes("const API_BASE = 'https://api.adsplusprof.me'")) {
+            throw new Error('Production API base URL is missing');
+          }
+          if (!bg.includes("!config.link_enabled") || !bg.includes("(mobile && !config.mobile_enabled)")) {
+            throw new Error('Server-side feature flags/mobile selector gate missing');
+          }
+          console.log('Manifest, production API, mobile gates and link-only source validated');
           NODE

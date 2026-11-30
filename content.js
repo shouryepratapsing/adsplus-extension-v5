@@ -48,7 +48,6 @@
       send: '[data-testid="send-button"], button[data-composer-submit], form button[type="submit"][aria-label="Send"]',
       composer: "#prompt-textarea, [data-mobile-composer-prompt], [data-composer-markdown]",
       user: '[data-message-author-role="user"], [data-user-message-bubble]',
-      hostAd: '[data-testid="sponsored-result"], .ad-container',
       detect: "snapshot",
       anchorFor: function (el) {
         var unit = el.closest && el.closest('[data-chatgpt-search-unit-key]');
@@ -64,7 +63,6 @@
       send: 'button[aria-label="Send message"]',
       composer: '[data-testid="chat-input"]',
       user: '[data-testid="user-message"], [data-cds="UserMessage"], [data-user-message-bubble]',
-      hostAd: "",
       detect: "diff",
       settleMs: 700,
       corroborateMs: 1000,
@@ -81,7 +79,6 @@
       send: 'button[aria-label="Send message"]',
       composer: "rich-textarea [contenteditable]",
       user: "user-query",
-      hostAd: "shopping-list, [data-ad-slot]",
       detect: "snapshot",
       rebuildWatch: true,
       anchorFor: function (el) { return el; },
@@ -89,12 +86,12 @@
     }
   }[SITE];
 
-  var cfg = { enabled: true, link: true, video: false, sticky: false };
+  var cfg = { enabled: true };
   var boundBtn = null, boundComposer = null, onSend = null, onKey = null;
   var preKey = null, submitAt = 0;
   var lastSeenEl = null, lastSeenText = null, settling = true, settleTimer = null;
   var pendingEl = null, pendingAt = 0;
-  var hostEl = null, rootEl = null, videoEl = null, dismissEl = null, unlockAt = 0, ticker = null;
+  var hostEl = null, rootEl = null, dismissEl = null;
   var activeUserEl = null;
   var lastRequestedUserKey = null;
   var activeServeId = null, impressionTimer = null, impressionElapsed = 0;
@@ -128,32 +125,19 @@
 
   var CSS = ""
     + ":host{all:initial}"
-    + ".card{display:block;width:100%;box-sizing:border-box;margin:10px 0;padding:11px 14px;"
+    + ".placement{display:block;width:100%;box-sizing:border-box;margin:10px 0;padding:11px 14px;"
     + "background:#E6E0F0;border-top:1px solid #6F4E37;border-bottom:1px solid #6F4E37;"
     + 'font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}'
     + ".row{display:flex;align-items:flex-start;gap:11px}"
     + ".brand{flex-shrink:0;width:30px;height:30px;object-fit:contain;display:block;margin-top:1px}"
     + ".text{flex:1;min-width:0;color:#6F4E37}"
-    + ".sponsor{font-size:10px;letter-spacing:.8px;text-transform:uppercase;"
-    + "color:rgba(111,78,55,.55);margin-bottom:2px}"
+    + ".sponsor{font-size:10px;letter-spacing:.8px;text-transform:uppercase;color:rgba(111,78,55,.55);margin-bottom:2px}"
     + ".text a{color:#6F4E37;text-decoration:none;font-weight:650;font-size:15px;line-height:1.4}"
     + ".text a:hover{text-decoration:underline}"
-    + ".headline{font-weight:650;font-size:15px;line-height:1.4;color:#6F4E37}"
     + ".desc{font-size:12.5px;color:rgba(111,78,55,.7);margin-top:3px;line-height:1.45}"
-    + ".dismiss{flex-shrink:0;background:none;border:none;color:rgba(111,78,55,.5);cursor:pointer;"
-    + "font-size:15px;line-height:1;padding:2px 4px;border-radius:6px;opacity:0;transition:opacity .12s}"
-    + ".card:hover .dismiss,.dismiss:focus-visible{opacity:1}"
-    + ".dismiss[disabled]{opacity:.45;cursor:default}"
-    + ".video{margin:9px 0 2px 41px;border-radius:8px;overflow:hidden;max-width:430px;background:#E5E4E2}"
-    + ".video video{display:block;width:100%;height:auto}"
-    + ".video .ph{padding:24px 12px;text-align:center;font-size:11px;letter-spacing:.7px;color:#6F4E37;background:#E5E4E2}"
-    + "@media(prefers-color-scheme:dark){"
-    + ".card{background:#241C17}"
-    + ".text{color:#E5E4E2}.text a{color:#E5E4E2}.headline{color:#E5E4E2}"
-    + ".desc{color:rgba(229,228,226,.62)}.sponsor{color:rgba(229,228,226,.45)}"
-    + ".dismiss{color:rgba(229,228,226,.5)}.video{background:#1a1512}}"
-    + ":host(.sticky){position:fixed;left:0;right:0;bottom:0;z-index:2147483000}"
-    + ":host(.sticky) .card{margin:0;border-top:none;box-shadow:0 -1px 14px rgba(111,78,55,.16)}";
+    + ".dismiss{flex-shrink:0;background:none;border:none;color:rgba(111,78,55,.5);cursor:pointer;font-size:15px;line-height:1;padding:2px 4px;border-radius:6px;opacity:0;transition:opacity .12s}"
+    + ".placement:hover .dismiss,.dismiss:focus-visible{opacity:1}"
+    + "@media(prefers-color-scheme:dark){.placement{background:#241C17}.text{color:#E5E4E2}.text a{color:#E5E4E2}.desc{color:rgba(229,228,226,.62)}.sponsor{color:rgba(229,228,226,.45)}.dismiss{color:rgba(229,228,226,.5)}}";
 
   function sendBackgroundMessage(message) {
     return new Promise(function (resolve, reject) {
@@ -235,31 +219,27 @@
   }
 
   function hideCard(silent) {
-    if (ticker) { clearInterval(ticker); ticker = null; }
     stopImpressionTracking();
     activeServeId = null;
     impressionPending = false;
     impressionSent = false;
     if (hostEl && hostEl.parentNode) hostEl.parentNode.removeChild(hostEl);
-    hostEl = null; rootEl = null; videoEl = null; dismissEl = null; activeUserEl = null;
-    if (!silent) log("card dismissed");
+    hostEl = null; rootEl = null; dismissEl = null; activeUserEl = null;
+    if (!silent) log("sponsored link dismissed");
   }
 
   function ensureWidth() {
-    if (!hostEl || cfg.sticky || !hostEl.parentElement) return;
+    if (!hostEl || !hostEl.parentElement) return;
     var container = hostEl.parentElement;
     var outer = container.parentElement;
     if (!outer || container === document.body || outer === document.body || outer === document.documentElement) return;
     var hostWidth = hostEl.getBoundingClientRect().width;
     var outerWidth = outer.getBoundingClientRect().width;
-    if (outerWidth > 0 && hostWidth > 0 && hostWidth < outerWidth * 0.8) {
-      /* Promote one level without ever appending to body outside sticky mode. */
-      container.after(hostEl);
-    }
+    if (outerWidth > 0 && hostWidth > 0 && hostWidth < outerWidth * 0.8) container.after(hostEl);
   }
 
   function showCard(ad, userEl, serveId) {
-    if (!cfg.enabled || !ad || !serveId) return;
+    if (!cfg.enabled || !ad || !serveId || !ad.url) return;
     hideCard(true);
     activeServeId = serveId;
     hostEl = document.createElement("div");
@@ -267,15 +247,14 @@
     hostEl.style.display = "block";
     hostEl.style.width = "100%";
     hostEl.style.boxSizing = "border-box";
-    if (cfg.sticky) hostEl.className = "sticky";
     rootEl = hostEl.attachShadow({ mode: "closed" });
 
     var style = document.createElement("style");
     style.textContent = CSS;
     rootEl.appendChild(style);
 
-    var card = document.createElement("div");
-    card.className = "card";
+    var placement = document.createElement("div");
+    placement.className = "placement";
     var row = document.createElement("div");
     row.className = "row";
 
@@ -293,22 +272,16 @@
     text.className = "text";
     var sponsor = document.createElement("div");
     sponsor.className = "sponsor";
-    sponsor.textContent = ad.sponsor || "Ads+";
+    sponsor.textContent = "Sponsored";
     text.appendChild(sponsor);
 
-    if (cfg.link !== false) {
-      var link = document.createElement("a");
-      link.href = ad.url || "https://app.adsplusprof.me/";
-      link.target = "_blank";
-      link.rel = "noopener noreferrer";
-      link.textContent = ad.text || "Discover Ads+";
-      text.appendChild(link);
-    } else {
-      var headline = document.createElement("span");
-      headline.className = "headline";
-      headline.textContent = ad.text || "Discover Ads+";
-      text.appendChild(headline);
-    }
+    var link = document.createElement("a");
+    link.href = ad.url;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    link.textContent = ad.text || "Learn more";
+    text.appendChild(link);
+
     if (ad.desc) {
       var desc = document.createElement("div");
       desc.className = "desc";
@@ -319,61 +292,24 @@
 
     dismissEl = document.createElement("button");
     dismissEl.className = "dismiss";
-    dismissEl.setAttribute("aria-label", "Dismiss ad");
+    dismissEl.setAttribute("aria-label", "Dismiss sponsored link");
     dismissEl.textContent = "×";
     dismissEl.addEventListener("click", function () { hideCard(); });
     row.appendChild(dismissEl);
-    card.appendChild(row);
+    placement.appendChild(row);
+    rootEl.appendChild(placement);
 
-    if (cfg.video && ad.video) {
-      var wrap = document.createElement("div");
-      wrap.className = "video";
-      videoEl = document.createElement("video");
-      videoEl.src = ad.video;
-      videoEl.muted = true;
-      videoEl.loop = true;
-      videoEl.autoplay = true;
-      videoEl.setAttribute("playsinline", "");
-      videoEl.addEventListener("error", function () {
-        while (wrap.firstChild) wrap.removeChild(wrap.firstChild);
-        var placeholder = document.createElement("div");
-        placeholder.className = "ph";
-        placeholder.textContent = "AD VIDEO UNAVAILABLE";
-        wrap.appendChild(placeholder);
-      });
-      wrap.appendChild(videoEl);
-      card.appendChild(wrap);
-      dismissEl.disabled = true;
-      unlockAt = Date.now() + 5000;
-      ticker = setInterval(function () {
-        var left = Math.ceil((unlockAt - Date.now()) / 1000);
-        if (!dismissEl) { clearInterval(ticker); ticker = null; return; }
-        if (left > 0) dismissEl.textContent = left + "s";
-        else {
-          dismissEl.disabled = false;
-          dismissEl.textContent = "×";
-          clearInterval(ticker);
-          ticker = null;
-        }
-      }, 250);
-      var playPromise = videoEl.play();
-      if (playPromise && playPromise.catch) playPromise.catch(function () {});
-    }
-
-    rootEl.appendChild(card);
     activeUserEl = userEl || lastUser();
-    if (cfg.sticky) {
-      document.body.appendChild(hostEl);
-    } else {
-      var anchor = safeAnchor(A.anchorFor(activeUserEl || null), activeUserEl);
-      if (anchor && anchor.parentElement && anchor.parentElement !== document.body) anchor.after(hostEl);
+    var anchor = safeAnchor(A.anchorFor(activeUserEl || null), activeUserEl);
+    if (anchor && anchor.parentElement && anchor.parentElement !== document.body) {
+      anchor.after(hostEl);
       ensureWidth();
       setTimeout(ensureWidth, 60);
       setTimeout(ensureWidth, 300);
       startKeeper();
     }
     startImpressionTracking();
-    log("Sponsored campaign shown on " + SITE);
+    log("Sponsored link shown on " + SITE);
   }
 
   function anchorNow(el) {
@@ -464,7 +400,7 @@
   function startKeeper() {
     if (watchKeep) watchKeep.disconnect();
     watchKeep = new MutationObserver(function () {
-      if (!hostEl || cfg.sticky) return;
+      if (!hostEl) return;
       /* Do not fight the width-promote step. Re-anchor only if the site rebuilt
          or removed the active user-message node/card during its SPA updates. */
       if (hostEl.isConnected && activeUserEl && document.contains(activeUserEl)) return;
@@ -508,26 +444,10 @@
     log("adapter attached for " + SITE);
   }
 
-  function applyBlocking() {
-    var shouldBlock = !!(cfg.enabled && cfg.sticky && A.hostAd);
-    if (shouldBlock && !styleEl) {
-      styleEl = document.createElement("style");
-      styleEl.setAttribute("data-adsplus-v5-style", "");
-      styleEl.textContent = A.hostAd.split(",").map(function (selector) {
-        return selector.trim() + "{display:none !important}";
-      }).join("\n");
-      (document.head || document.documentElement).appendChild(styleEl);
-    } else if (!shouldBlock && styleEl) {
-      styleEl.remove();
-      styleEl = null;
-    }
-  }
-
   try {
     chrome.storage.local.get(["adsplus_cfg"], function (stored) {
-      cfg = Object.assign({}, cfg, stored && stored.adsplus_cfg ? stored.adsplus_cfg : {});
+      cfg = { enabled: !(stored && stored.adsplus_cfg && stored.adsplus_cfg.enabled === false) };
       attach();
-      applyBlocking();
       if (A.detect === "diff") {
         lastSeenEl = lastUser();
         lastSeenText = lastSeenEl ? lastSeenEl.textContent : null;
@@ -542,8 +462,7 @@
   try {
     chrome.storage.onChanged.addListener(function (changes) {
       if (!changes.adsplus_cfg) return;
-      cfg = Object.assign({}, cfg, changes.adsplus_cfg.newValue || {});
-      applyBlocking();
+      cfg.enabled = !(changes.adsplus_cfg.newValue && changes.adsplus_cfg.newValue.enabled === false);
       if (!cfg.enabled) hideCard(true);
     });
   } catch (error) {}
