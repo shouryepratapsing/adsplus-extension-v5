@@ -19,10 +19,12 @@ The default campaign is only the Ads+ ad. Settings are stored under `adsplus_cfg
 This extension uses page-specific DOM selectors. Because these websites update their interfaces regularly, selectors and exact card placement may need maintenance if a host site changes its markup.
 
 
-## Live campaign API (staging)
+## Live campaign API (production)
 
-The extension now requests campaigns from the Ads+ staging API:
-`https://adsplus-api-staging.onrender.com`
+The extension requests runtime configuration and campaigns from the Ads+ production API:
+`https://api.adsplusprof.me`
+
+Ads+ production campaign flags are currently disabled until a real advertiser and end-to-end verification are complete.
 
 - Reads platform and mobile feature flags from `GET /v1/config`.
 - Registers one persistent extension device with `POST /v1/devices/register`.
