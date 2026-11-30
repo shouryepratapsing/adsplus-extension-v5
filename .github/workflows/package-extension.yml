@@ -1,0 +1,51 @@
+name: Package Ads+ Extension V5.1.1
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'manifest.json'
+      - 'background.js'
+      - 'content.js'
+      - 'popup.html'
+      - 'popup.js'
+      - 'options.html'
+      - 'options.js'
+      - 'adsplus-logo.svg'
+      - '.github/workflows/package-extension.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate version and production API
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          const m = JSON.parse(fs.readFileSync('manifest.json', 'utf8'));
+          if (m.manifest_version !== 3 || m.version !== '5.1.1') throw new Error('Unexpected manifest/version');
+          if (!m.host_permissions.includes('https://api.adsplusprof.me/*')) throw new Error('Production API permission missing');
+          for (const f of ['background.js','content.js','popup.html','popup.js','options.html','options.js','adsplus-logo.svg']) {
+            if (!fs.existsSync(f)) throw new Error('Missing package file: ' + f);
+          }
+          NODE
+      - name: Build Chrome ZIP and Firefox XPI upload bundles
+        run: |
+          rm -rf package
+          mkdir package
+          cp manifest.json background.js content.js popup.html popup.js options.html options.js adsplus-logo.svg package/
+          (cd package && zip -qr ../AdsPlus-Extension-V5.1.1.zip .)
+          cp AdsPlus-Extension-V5.1.1.zip AdsPlus-Extension-V5.1.1.xpi
+          unzip -t AdsPlus-Extension-V5.1.1.zip
+          unzip -t AdsPlus-Extension-V5.1.1.xpi
+      - name: Upload browser-store bundles
+        uses: actions/upload-artifact@v4
+        with:
+          name: AdsPlus-Extension-V5.1.1
+          path: |
+            AdsPlus-Extension-V5.1.1.zip
+            AdsPlus-Extension-V5.1.1.xpi
+          if-no-files-found: error
+          retention-days: 90
