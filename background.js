@@ -1,6 +1,7 @@
 'use strict';
 
-const API_BASE = 'https://api.adsplusprof.me';
+const API_BASE = 'https://adsplus-api-staging.onrender.com';
+const CONNECT_APP_URL = 'https://user.adsplusprof.me';
 const RUNTIME_CONFIG_KEY = 'adsplus_runtime_config_v1';
 const DEVICE_KEY = 'adsplus_device_v1';
 const LOCAL_CONFIG_KEY = 'adsplus_cfg';
@@ -21,6 +22,17 @@ function storageGet(keys) {
 function storageSet(value) {
   return new Promise((resolve, reject) => {
     chrome.storage.local.set(value, () => {
+      const error = chrome.runtime.lastError;
+      if (error) reject(new Error(error.message));
+      else resolve();
+    });
+  });
+}
+
+
+function storageRemove(keys) {
+  return new Promise((resolve, reject) => {
+    chrome.storage.local.remove(keys, () => {
       const error = chrome.runtime.lastError;
       if (error) reject(new Error(error.message));
       else resolve();
@@ -276,6 +288,70 @@ async function recordImpression(payload) {
   return body;
 }
 
+
+async function getAccountStatus() {
+  const stored = await storageGet([DEVICE_KEY]);
+  const device = stored[DEVICE_KEY];
+  if (!device ||
+      typeof device.device_id !== 'string' ||
+      typeof device.install_secret !== 'string') {
+    return { linked: false, revoked: false, token_alive: false, registered: false };
+  }
+
+  const response = await apiFetch('/v1/devices/status', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      device_id: device.device_id,
+      install_secret: device.install_secret
+    })
+  });
+  const body = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(body.error || ('device_status_http_' + response.status));
+  return {
+    linked: body.linked === true,
+    revoked: body.revoked === true,
+    token_alive: body.token_alive === true,
+    registered: true
+  };
+}
+
+async function openAccountConnectPage() {
+  const device = await ensureDevice(false);
+  const params = new URLSearchParams({
+    device_id: device.device_id,
+    install_secret: device.install_secret
+  });
+  const url = CONNECT_APP_URL + '/#adsplus-extension-connect?' + params.toString();
+  await chrome.tabs.create({ url: url });
+  return { opened: true };
+}
+
+async function disconnectAccount() {
+  const stored = await storageGet([DEVICE_KEY]);
+  const device = stored[DEVICE_KEY];
+  if (!device ||
+      typeof device.device_id !== 'string' ||
+      typeof device.install_secret !== 'string') {
+    return { disconnected: true, already: true };
+  }
+
+  const response = await apiFetch('/v1/devices/revoke', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      device_id: device.device_id,
+      install_secret: device.install_secret
+    })
+  });
+  const body = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(body.error || ('device_revoke_http_' + response.status));
+
+  // Remove the revoked installation locally. The next explicit connect creates a fresh device.
+  await storageRemove([DEVICE_KEY]);
+  return { disconnected: true };
+}
+
 chrome.runtime.onInstalled.addListener(() => {
   storageGet([LOCAL_CONFIG_KEY]).then((stored) => {
     const current = stored[LOCAL_CONFIG_KEY] || {};
@@ -299,6 +375,12 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
     task = serveAd(message.platform, !!message.mobile);
   } else if (message.type === 'ADSPLUS_RECORD_IMPRESSION') {
     task = recordImpression(message.payload);
+  } else if (message.type === 'ADSPLUS_GET_ACCOUNT_STATUS') {
+    task = getAccountStatus();
+  } else if (message.type === 'ADSPLUS_CONNECT_ACCOUNT') {
+    task = openAccountConnectPage();
+  } else if (message.type === 'ADSPLUS_DISCONNECT_ACCOUNT') {
+    task = disconnectAccount();
   } else {
     return false;
   }

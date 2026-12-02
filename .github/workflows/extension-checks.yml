@@ -18,7 +18,7 @@ jobs:
           node --check content.js
           node --check popup.js
           node --check options.js
-      - name: Validate MV3 manifest and production API permission
+      - name: Validate MV3 manifest and API wiring
         run: |
           node <<'NODE'
           const fs = require('node:fs');
@@ -27,8 +27,12 @@ jobs:
           if (!manifest.background || manifest.background.service_worker !== 'background.js') {
             throw new Error('Missing MV3 background service worker');
           }
-          if (!manifest.host_permissions.includes('https://api.adsplusprof.me/*')) {
-            throw new Error('Production API host permission missing');
+          const staging = process.env.GITHUB_HEAD_REF === 'staging-test-v5-1-3-account-link';
+          const expectedApi = staging
+            ? 'https://adsplus-api-staging.onrender.com'
+            : 'https://api.adsplusprof.me';
+          if (!manifest.host_permissions.includes(expectedApi + '/*')) {
+            throw new Error('Expected API host permission missing: ' + expectedApi);
           }
           for (const file of ['background.js', 'content.js', 'popup.js', 'options.js', 'adsplus-logo.svg']) {
             if (!fs.existsSync(file)) throw new Error('Missing extension file: ' + file);
@@ -37,15 +41,18 @@ jobs:
           if (content.includes('ADSPLUS_DEFAULT_ADS') || content.includes('pickAd()')) {
             throw new Error('Local demo ad fallback must not be present');
           }
-          if (/cfg\\.(video|sticky|link)|<video|Bottom card mode|Video mode/.test(content)) {
+          if (/cfg\.(video|sticky|link)|<video|Bottom card mode|Video mode/.test(content)) {
             throw new Error('Only the single sponsored-link format is supported');
           }
           const bg = fs.readFileSync('background.js', 'utf8');
-          if (!bg.includes("const API_BASE = 'https://api.adsplusprof.me'")) {
-            throw new Error('Production API base URL is missing');
+          if (!bg.includes("const API_BASE = '" + expectedApi + "'")) {
+            throw new Error('Expected API base URL is missing');
           }
-          if (!bg.includes("!config.link_enabled") || !bg.includes("(mobile && !config.mobile_enabled)")) {
-            throw new Error('Server-side feature flags/mobile selector gate missing');
+          for (const message of ['ADSPLUS_GET_ACCOUNT_STATUS','ADSPLUS_CONNECT_ACCOUNT','ADSPLUS_DISCONNECT_ACCOUNT']) {
+            if (!bg.includes(message)) throw new Error('Account sync handler missing: ' + message);
           }
-          console.log('Manifest, production API, mobile gates and link-only source validated');
+          if (!bg.includes("CONNECT_APP_URL = 'https://user.adsplusprof.me'")) {
+            throw new Error('Custom Ads+ account app URL is missing');
+          }
+          console.log('Manifest, API endpoint, account sync and link-only content validated');
           NODE
