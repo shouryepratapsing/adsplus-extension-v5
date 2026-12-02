@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Ads+ Extension V5",
-  "version": "5.1.2",
+  "version": "5.1.3",
   "description": "Ads+ sponsored campaigns for ChatGPT, Claude, and Gemini.",
   "permissions": [
     "storage"
@@ -10,7 +10,7 @@
     "https://chatgpt.com/*",
     "https://claude.ai/*",
     "https://gemini.google.com/*",
-    "https://api.adsplusprof.me/*"
+    "https://adsplus-api-staging.onrender.com/*"
   ],
   "background": {
     "service_worker": "background.js"
