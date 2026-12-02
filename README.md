@@ -1,22 +1,27 @@
-# Ads+ Extension V5.1.2
+# Ads+ Extension V5.1.3 — Staging test build
 
-Manifest V3 browser extension for ChatGPT, Claude, and Gemini. The only ad format is a clearly labeled sponsored link.
+Manifest V3 test build for ChatGPT, Claude, and Gemini. This branch uses the Ads+ **staging API** and the custom user dashboard `https://user.adsplusprof.me`. It is not a production or browser-store release.
 
-## Install from source
-1. Extract the Chrome ZIP bundle.
-2. Open the browser's extensions page and enable Developer Mode if available.
-3. Select **Load unpacked** and choose the extracted folder.
-4. Open ChatGPT, Claude, or Gemini.
+## Install for a friend test
+1. Download this branch as a ZIP from the branch archive URL below.
+2. Extract the ZIP on a desktop computer.
+3. Open Chrome or Edge extensions settings and enable Developer Mode.
+4. Choose **Load unpacked** and select the extracted extension folder.
+5. Open the Ads+ extension popup and choose **Connect Ads+ account**.
+6. Sign in on `user.adsplusprof.me` with the Google account to which rewards should belong.
+7. Use the same browser installation when testing ChatGPT, Claude, and Gemini.
 
-## Production API
-The extension uses `https://api.adsplusprof.me` and reads `GET /v1/config` before serving. The server controls platform and mobile eligibility; missing/disabled flags fail closed.
+Branch archive: https://github.com/shouryepratapsing/adsplus-extension-v5/archive/refs/heads/staging-test-v5-1-3-account-link.zip
 
-- Registers a persistent extension device with `POST /v1/devices/register`.
-- Requests an eligible sponsored link from `POST /v1/ads/serve`.
-- Opens the server-tracked `/go/{serve_id}` destination.
-- Records an impression only after the sponsored link remains visible for five seconds using `POST /v1/ad-impressions`.
-- Shows no fallback/demo ad when the server is unavailable or there is no eligible campaign.
+## Staging API flow
+- Reads runtime flags from `GET /v1/config`.
+- Registers a device using `POST /v1/devices/register`.
+- Links the device to the signed-in user through `POST /v1/devices/link`.
+- Requests sponsored links through `POST /v1/ads/serve`.
+- Tracks clicks through the API `/go/{serve_id}` route.
+- Records an impression after at least five seconds of visible sponsored placement via `POST /v1/ad-impressions`.
 
-Ads+ does not read, change, or inspect user prompts or AI responses. Video ads, bottom/sticky ads, and referral/coupon features are not part of this release.
+The popup can check account-link status and disconnect the current PC. Video and bottom/sticky ad modes are deliberately absent.
 
-Production flags remain disabled until a real advertiser campaign and end-to-end verification are complete. A generated Firefox XPI bundle is unsigned and must be submitted to AMO for signing/review before distribution.
+## Important
+Staging flags and campaigns are separate from production. No ad is shown while platform/mobile/link flags are disabled or there is no active eligible staging campaign. Do not submit this branch to Chrome Web Store or Firefox AMO.
